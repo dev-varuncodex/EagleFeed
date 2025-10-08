@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}{{ user_obj.username }} • EagleFeed{% endblock %}
+
+{% block main %}
+<div class="profile-shell">
+  <!-- header -->
+  <div class="profile-header">
+    <div>
+      {% if user_obj.profile.avatar %}
+        <img src="{{ user_obj.profile.avatar.url }}" alt="{{ user_obj.username }}" class="profile-avatar-large">
+      {% else %}
+        <div class="profile-avatar-large d-flex align-items-center justify-content-center" style="background:#27484b;color:#dff3f5;font-size:2rem;">
+          {{ user_obj.username|slice:":1"|upper }}
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="profile-meta">
+      <div class="profile-handle">
+        <div style="font-size:1.25rem;">{{ user_obj.username }}</div>
+
+        {% if is_owner %}
+          <div class="profile-buttons">
+            <a class="btn btn-outline-secondary" href="{% url 'edit_profile' username=user_obj.username %}">Edit Profile</a>
+            <a class="btn btn-outline-secondary" href="{% url 'add_post' %}">Add Post</a>
+          </div>
+        {% else %}
+          <div>
+            {% if is_following %}
+              <a class="btn btn-secondary" href="{% url 'follow_toggle' username=user_obj.username %}">Unfollow</a>
+            {% else %}
+              <a class="btn btn-primary" href="{% url 'follow_toggle' username=user_obj.username %}">Follow</a>
+            {% endif %}
+            <a class="btn btn-ghost" href="{% url 'thread' username=user_obj.username %}">Message</a>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- clickable counts -->
+      <div class="counts">
+        <div class="item">
+          <div class="num">
+            <a href="{% url 'profile' username=user_obj.username %}" style="color:inherit; text-decoration:none;">
+              {{ posts.count }}
+            </a>
+          </div>
+          <div class="label">posts</div>
+        </div>
+
+        <div class="item">
+          <div class="num">
+            <a href="{% url 'followers_list' username=user_obj.username %}" style="color:inherit; text-decoration:none;">
+              {{ followers_profiles.count }}
+            </a>
+          </div>
+          <div class="label">followers</div>
+        </div>
+
+        <div class="item">
+          <div class="num">
+            <a href="{% url 'following_list' username=user_obj.username %}" style="color:inherit; text-decoration:none;">
+              {{ following_profiles.count }}
+            </a>
+          </div>
+          <div class="label">following</div>
+        </div>
+      </div>
+
+      <div class="profile-bio">
+        {% if user_obj.profile.bio %}
+          {{ user_obj.profile.bio|linebreaksbr }}
+        {% else %}
+          <span style="color:var(--muted)">No bio yet.</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- tabs (visual only) -->
+  <div class="profile-tabs">
+    <div class="btn btn-ghost">Posts</div>
+    <div class="btn btn-ghost">Reels</div>
+    <div class="btn btn-ghost">Saved</div>
+  </div>
+
+  <!-- posts grid (4 per row) -->
+  <div class="posts-grid mt-3">
+    {% for post in posts %}
+      <div class="post-tile">
+        <a href="{% url 'profile' username=post.author.username %}" style="display:block;width:100%;height:100%;">
+          {% if post.image %}
+            <img src="{{ post.image.url }}" alt="post">
+          {% else %}
+            <div style="width:100%;height:100%;background:#071416;"></div>
+          {% endif %}
+        </a>
+      </div>
+    {% empty %}
+      <div class="card" style="grid-column: 1 / -1;">No posts yet.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

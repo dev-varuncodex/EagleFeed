@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-20 col-lg-10">
+    <h4>Search users</h4>
+    <form method="get" class="w-100">
+      <div class="input-group mb-3 w-100">
+        <input 
+          type="text" 
+          name="q" 
+          class="form-control" 
+          placeholder="username" 
+          value="{{ q }}" 
+          style="flex: 1;"
+        >
+        <button class="btn btn-outline-secondary" type="submit">Search</button>
+      </div>
+    </form>
+
+    {% for u in results %}
+      <div class="card mb-2 p-2">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <a href="{% url 'profile' username=u.username %}">
+              <strong>{{ u.username }}</strong>
+            </a>
+          </div>
+          <div>
+            <a class="btn btn-sm btn-outline-primary" 
+               href="{% url 'follow_toggle' username=u.username %}">
+              Follow/Unfollow
+            </a>
+          </div>
+        </div>
+      </div>
+    {% empty %}
+      <p>No results.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

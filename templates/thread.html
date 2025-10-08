@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h4>Conversation with {{ other.username }}</h4>
+<div class="card p-3 mb-3">
+  {% for m in conv %}
+    <p><strong>{{ m.sender.username }}:</strong> {{ m.body }} <small class="text-muted">({{ m.timestamp }})</small></p>
+  {% endfor %}
+</div>
+
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button class="btn btn-primary">Send</button>
+</form>
+{% endblock %}

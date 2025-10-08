@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <h3>{% if post %}Edit{% else %}Add{% endif %} Post</h3>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button class="btn btn-success">Save</button>
+    </form>
+    <p class="text-muted">Tip: you can manually enter latitude/longitude or a place name. If lat/lon are present and no name, the app will call a reverse-geocode provider (Nominatim by default).</p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,382 @@
+{% extends "base.html" %}
+{% block title %}Home | EagleFeed{% endblock %}
+
+{% block main %}
+<div class="row" style="gap:18px;">
+  <!-- Left column -->
+  <div class="col-left" style="width:280px;">
+    <div class="card p-3 text-center">
+      {% if user.profile.avatar %}
+        <img src="{{ user.profile.avatar.url }}" class="profile-avatar" alt="avatar" style="width:72px;height:72px;border-radius:50%;object-fit:cover;">
+      {% else %}
+        <div class="profile-avatar" style="width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#27484b;color:#dff3f5;">
+          {{ user.username|slice:":1"|upper }}
+        </div>
+      {% endif %}
+      <div class="username" style="font-weight:700;margin-top:8px;">{{ user.username }}</div>
+      <div class="bio" style="color:var(--muted);font-size:0.95rem;">{{ user.profile.bio|default:"No bio yet." }}</div>
+
+      <div class="stats d-flex justify-content-around mt-3">
+        <a href="{% url 'following_list' username=user.username %}" style="text-decoration:none;color:inherit;">
+          <div class="stat text-center">
+            <div class="num">{{ following_profiles.count }}</div>
+            <div class="label">Following</div>
+          </div>
+        </a>
+        <a href="{% url 'followers_list' username=user.username %}" style="text-decoration:none;color:inherit;">
+          <div class="stat text-center">
+            <div class="num">{{ followers_profiles.count }}</div>
+            <div class="label">Followers</div>
+          </div>
+        </a>
+      </div>
+
+      <div class="mt-3 text-start" style="font-size:0.9rem;">
+        <div style="font-weight:700;margin-bottom:6px;color:var(--muted);">Following</div>
+        <div class="following-list">
+          {% for p in following_profiles %}
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <div class="d-flex align-items-center" style="gap:8px;">
+                {% if p.avatar %}
+                  <img src="{{ p.avatar.url }}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;">
+                {% else %}
+                  <div style="width:36px;height:36px;border-radius:50%;background:#27484b;"></div>
+                {% endif %}
+                <div style="line-height:1;">
+                  <div style="font-weight:600">{{ p.user.username }}</div>
+                  <div style="font-size:0.8rem;color:var(--muted);">View profile</div>
+                </div>
+              </div>
+              <a class="btn btn-ghost btn-sm" href="{% url 'profile' username=p.user.username %}">View</a>
+            </div>
+          {% empty %}
+            <div style="color:var(--muted);">You're not following anyone yet.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="card p-3 mt-3">
+      <div style="font-weight:700">Who to follow</div>
+      <div class="mt-2" style="color:var(--muted)">Discover people to follow on EagleFeed</div>
+    </div>
+  </div>
+
+  <!-- Center column: Feed -->
+  <div class="col-center" style="flex:1; min-width:480px;">
+    <!-- composer -->
+    <div class="card p-3 mb-3">
+      <div class="d-flex align-items-start" style="gap:10px;">
+        {% if user.profile.avatar %}
+          <img src="{{ user.profile.avatar.url }}" width="44" height="44" style="border-radius:50%;object-fit:cover;">
+        {% else %}
+          <div style="width:44px;height:44px;border-radius:50%;background:#27484b;display:flex;align-items:center;justify-content:center;color:#dff3f5;">
+            {{ user.username|slice:":1"|upper }}
+          </div>
+        {% endif %}
+        <textarea id="composerText" class="form-control" placeholder="What's happening?" style="resize:none;height:60px;"></textarea>
+      </div>
+      <div class="d-flex justify-content-between align-items-center mt-2">
+        <div style="color:var(--muted);font-size:0.9rem;">Add photo / location</div>
+        <div><a href="{% url 'add_post' %}" class="btn btn-ghost">Add Post</a></div>
+      </div>
+    </div>
+
+    <!-- posts -->
+    {% for post in posts %}
+      <div class="card p-3 mb-3" id="post-{{ post.id }}">
+        <div class="d-flex align-items-start" style="gap:12px;">
+          {% if post.author.profile.avatar %}
+            <img src="{{ post.author.profile.avatar.url }}" width="44" height="44" style="border-radius:50%;object-fit:cover;">
+          {% else %}
+            <div style="width:44px;height:44px;border-radius:50%;background:#27484b;"></div>
+          {% endif %}
+          <div style="flex:1;">
+            <div style="display:flex;justify-content:space-between;align-items:start;">
+              <div>
+                <a href="{% url 'profile' username=post.author.username %}" style="font-weight:700;color:inherit;text-decoration:none;">{{ post.author.username }}</a>
+                <div style="font-size:0.85rem;color:var(--muted);">{{ post.created_at|date:"M d, Y H:i" }}</div>
+              </div>
+              {% if post.location_name %}
+                <div style="font-size:0.9rem;color:var(--muted)">{{ post.location_name }}</div>
+              {% endif %}
+            </div>
+
+            {% if post.caption %}
+              <p style="margin-top:8px;">{{ post.caption }}</p>
+            {% endif %}
+
+            {% if post.image %}
+              <img src="{{ post.image.url }}" class="img-fluid mb-2" style="max-height:420px;object-fit:cover;width:100%;">
+            {% endif %}
+
+            <div class="d-flex gap-2 align-items-center">
+              <a href="{% url 'toggle_like' post.id %}"
+                 class="btn btn-outline-danger like-link"
+                 data-post-id="{{ post.id }}">
+                 <span id="like-text-{{ post.id }}">
+                   {% if user in post.likes.all %}
+                     Unlike (<span id="like-count-{{ post.id }}">{{ post.likes.count }}</span>)
+                   {% else %}
+                     Like (<span id="like-count-{{ post.id }}">{{ post.likes.count }}</span>)
+                   {% endif %}
+                 </span>
+              </a>
+
+              <a class="btn btn-outline-secondary" data-bs-toggle="collapse" href="#comments-{{ post.id }}">
+                Comments (<span id="comment-count-{{ post.id }}">{{ post.comments.count }}</span>)
+              </a>
+
+              {% if post.author == user %}
+                <a class="btn btn-outline-secondary" href="{% url 'edit_post' post.id %}">Edit</a>
+                <a class="btn btn-outline-danger" href="{% url 'delete_post' post.id %}">Delete</a>
+              {% endif %}
+            </div>
+
+            <div class="collapse mt-2" id="comments-{{ post.id }}">
+              <div>
+                <div id="comment-list-{{ post.id }}">
+                  {% for c in post.comments.all %}
+                    <div style="padding:8px 0;border-bottom:1px solid rgba(0,0,0,0.04);">
+                      <strong>{{ c.user.username }}</strong> <small style="color:var(--muted)">{{ c.created_at|date:"M d, Y H:i" }}</small>
+                      <div style="margin-top:6px;">{{ c.text }}</div>
+                    </div>
+                  {% empty %}
+                    <!-- no comments -->
+                  {% endfor %}
+                </div>
+
+                <!-- AJAX-enabled comment form -->
+                <form method="post"
+                      action="{% url 'add_comment' post.id %}"
+                      class="comment-form mt-2"
+                      data-post-id="{{ post.id }}">
+                  {% csrf_token %}
+                  <div class="input-group">
+                    <input name="text" class="form-control comment-input" placeholder="Write a comment..." required>
+                    <button class="btn btn-primary" type="submit">Comment</button>
+                  </div>
+                </form>
+
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    {% empty %}
+      <div class="card p-3">No posts to show yet.</div>
+    {% endfor %}
+  </div>
+
+  <!-- Right column: interactive calendar -->
+  <div class="col-right" style="width:320px;">
+    <div class="card p-3">
+      <div class="d-flex justify-content-between align-items-center calendar-header">
+        <div>
+          <strong id="calMonth"></strong>
+          <div id="calYear" style="font-size:0.85rem;color:var(--muted)"></div>
+        </div>
+        <div>
+          <button class="btn btn-ghost" id="prevMonth">&lt;</button>
+          <button class="btn btn-ghost" id="nextMonth">&gt;</button>
+        </div>
+      </div>
+
+      <div id="calendarGrid" class="calendar-grid mt-2" style="display:grid; grid-template-columns: repeat(7, 1fr); gap:6px;"></div>
+
+      <div style="margin-top:10px; color:var(--muted); font-size:0.9rem;">
+        Live time:
+        <div id="liveTime" style="font-weight:700; margin-top:6px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  {{ block.super }}
+  <script>
+    // ---------- Helpers ----------
+    function getCookie(name) {
+      let cookieValue = null;
+      if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+          const cookie = cookies[i].trim();
+          if (cookie.substring(0, name.length + 1) === (name + '=')) {
+            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+            break;
+          }
+        }
+      }
+      return cookieValue;
+    }
+    const csrftoken = getCookie('csrftoken');
+
+    // ---------- Calendar ----------
+    (function(){
+      const calGrid = document.getElementById('calendarGrid');
+      const calMonth = document.getElementById('calMonth');
+      const calYear = document.getElementById('calYear');
+      const prevBtn = document.getElementById('prevMonth');
+      const nextBtn = document.getElementById('nextMonth');
+      const liveTime = document.getElementById('liveTime');
+
+      if (!calGrid || !calMonth || !calYear || !liveTime) return;
+
+      const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+      let today = new Date();
+      let displayMonth = today.getMonth();
+      let displayYear = today.getFullYear();
+
+      function renderCalendar(month, year){
+        calGrid.innerHTML = '';
+        const firstDay = new Date(year, month, 1).getDay(); // 0 (Sun) - 6 (Sat)
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+        calMonth.textContent = monthNames[month];
+        calYear.textContent = year;
+
+        // blank slots for first day (Sunday-first)
+        for (let i = 0; i < firstDay; i++){
+          const blank = document.createElement('div');
+          blank.className = 'calendar-day';
+          blank.style.minHeight = '36px';
+          calGrid.appendChild(blank);
+        }
+
+        for (let d = 1; d <= daysInMonth; d++){
+          const dt = new Date(year, month, d);
+          const el = document.createElement('div');
+          el.className = 'calendar-day';
+          el.style.minHeight = '36px';
+          el.style.padding = '6px';
+          el.style.borderRadius = '6px';
+          el.style.textAlign = 'center';
+          el.innerHTML = `<div style="font-weight:700;">${d}</div>`;
+          if (dt.toDateString() === today.toDateString()){
+            el.style.background = 'rgba(39,72,75,0.9)';
+            el.style.color = '#fff';
+          } else {
+            el.style.background = 'transparent';
+            el.style.color = 'inherit';
+          }
+          calGrid.appendChild(el);
+        }
+      }
+
+      prevBtn?.addEventListener('click', () => {
+        displayMonth--;
+        if (displayMonth < 0){ displayMonth = 11; displayYear--; }
+        renderCalendar(displayMonth, displayYear);
+      });
+
+      nextBtn?.addEventListener('click', () => {
+        displayMonth++;
+        if (displayMonth > 11){ displayMonth = 0; displayYear++; }
+        renderCalendar(displayMonth, displayYear);
+      });
+
+      function updateTime(){
+        const now = new Date();
+        liveTime.textContent = now.toLocaleTimeString();
+      }
+
+      // initialize
+      renderCalendar(displayMonth, displayYear);
+      updateTime();
+      setInterval(updateTime, 1000);
+    })();
+
+    // ---------- AJAX: Likes ----------
+    (function(){
+      document.addEventListener('click', async function(e) {
+        const el = e.target.closest('.like-link');
+        if (!el) return;
+        e.preventDefault();
+        const postId = el.dataset.postId;
+        if (!postId) return;
+        const url = el.getAttribute('href');
+        el.classList.add('disabled');
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: {
+              'X-CSRFToken': csrftoken,
+              'X-Requested-With': 'XMLHttpRequest',
+            },
+          });
+          if (!res.ok) { window.location.href = url; return; }
+          const data = await res.json();
+          if (data.success) {
+            const countEl = document.getElementById(`like-count-${postId}`);
+            const textEl = document.getElementById(`like-text-${postId}`);
+            if (countEl) countEl.innerText = data.likes_count;
+            if (textEl && typeof data.liked !== 'undefined') {
+              textEl.innerHTML = (data.liked ? 'Unlike' : 'Like') + ` (<span id="like-count-${postId}">${data.likes_count}</span>)`;
+            }
+          } else {
+            window.location.href = url;
+          }
+        } catch (err) {
+          window.location.href = url;
+        } finally {
+          el.classList.remove('disabled');
+        }
+      });
+    })();
+
+    // ---------- AJAX: Comments ----------
+    (function(){
+      document.querySelectorAll('.comment-form').forEach(form => {
+        form.addEventListener('submit', async function(e){
+          e.preventDefault();
+          const postId = this.dataset.postId;
+          const input = this.querySelector('.comment-input');
+          if (!input) return;
+          const text = input.value.trim();
+          if (!text) return;
+          const url = this.action;
+          const submitBtn = this.querySelector('button[type="submit"]');
+          submitBtn.disabled = true;
+          try {
+            const body = new URLSearchParams();
+            body.append('text', text);
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: {
+                'X-CSRFToken': csrftoken,
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
+              },
+              body: body.toString()
+            });
+            if (!res.ok) { this.submit(); return; }
+            const data = await res.json();
+            if (!data || !data.success) { this.submit(); return; }
+
+            const list = document.getElementById(`comment-list-${postId}`);
+            if (list) {
+              const div = document.createElement('div');
+              div.style = 'padding:8px 0;border-bottom:1px solid rgba(0,0,0,0.04);';
+              const timeText = data.created_at || 'just now';
+              div.innerHTML = `<strong>${data.username}</strong> <small style="color:var(--muted)">${timeText}</small><div style="margin-top:6px;">${data.text}</div>`;
+              list.appendChild(div);
+              if (list.scrollHeight) list.scrollTop = list.scrollHeight;
+            }
+
+            input.value = '';
+            const countEl = document.getElementById(`comment-count-${postId}`);
+            if (countEl) countEl.innerText = (parseInt(countEl.innerText||'0',10) + 1).toString();
+          } catch (err) {
+            this.submit();
+            return;
+          } finally {
+            submitBtn.disabled = false;
+          }
+        });
+      });
+    })();
+  </script>
+{% endblock %}
