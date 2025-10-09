@@ -9,6 +9,7 @@ from django.contrib.auth import authenticate
 from django.urls import reverse
 from django.http import JsonResponse, HttpResponseBadRequest
 from django.views.decorators.http import require_POST
+from django.utils import timezone
 
 import requests
 import random
@@ -131,17 +132,55 @@ def edit_profile(request, username):
 
 @login_required
 def add_post(request):
+    """
+    Accepts normal POST (redirect) and AJAX multipart POST (returns JSON).
+    """
     if request.method == "POST":
         form = PostForm(request.POST, request.FILES)
         if form.is_valid():
             post = form.save(commit=False)
             post.author = request.user
+            # fill location via reverse geocode if lat/lon present
             if not getattr(post, "location_name", None) and getattr(post, "latitude", None) and getattr(post, "longitude", None):
                 post.location_name = reverse_geocode(post.latitude, post.longitude)
+            post.created_at = getattr(post, "created_at", timezone.now())
             post.save()
+            # Ensure many-to-many (if any) saved
+            form.save_m2m()
+
+            # If AJAX request, return JSON so client can update feed without redirect
+            if request.headers.get("x-requested-with") == "XMLHttpRequest":
+                image_url = ""
+                try:
+                    if post.image:
+                        image_url = request.build_absolute_uri(post.image.url)
+                except Exception:
+                    image_url = ""
+                data = {
+                    "success": True,
+                    "post": {
+                        "id": post.id,
+                        "author_username": post.author.username,
+                        "author_avatar": request.build_absolute_uri(post.author.profile.avatar.url) if getattr(getattr(post.author, 'profile', None), 'avatar', None) else "",
+                        "created_at": post.created_at.strftime("%Y-%m-%d %H:%M"),
+                        "caption": post.caption or "",
+                        "image_url": image_url,
+                        "location_name": post.location_name or "",
+                        "likes_count": post.likes.count() if hasattr(post, "likes") else 0,
+                        "comments_count": post.comments.count() if hasattr(post, "comments") else 0,
+                    }
+                }
+                return JsonResponse(data)
+
+            # normal POST fallback: redirect to profile
             return redirect("profile", username=request.user.username)
+        else:
+            # Invalid form: return errors for AJAX or render form for normal
+            if request.headers.get("x-requested-with") == "XMLHttpRequest":
+                return JsonResponse({"success": False, "errors": form.errors}, status=400)
     else:
         form = PostForm()
+    # For non-AJAX GET/POST fallback render the add_post template
     return render(request, "add_post.html", {"form": form})
 
 
@@ -195,20 +234,26 @@ def toggle_like(request, post_id):
 
 # ---------- Comments ----------
 @login_required
+@login_required
 def add_comment(request, post_id):
     post = get_object_or_404(Post, id=post_id)
     if request.method == "POST":
-        text = request.POST.get("text")
-        if text:
-            comment = Comment.objects.create(user=request.user, post=post, text=text)
+        form = CommentForm(request.POST)
+        if form.is_valid():
+            comment = form.save(commit=False)
+            comment.user = request.user
+            comment.post = post
+            comment.created_at = getattr(comment, "created_at", timezone.now())
+            comment.save()
             if request.headers.get("x-requested-with") == "XMLHttpRequest":
                 return JsonResponse({
                     "success": True,
-                    "username": request.user.username,
-                    "text": comment.text,
+                    "username": comment.user.username,
+                    "text": comment.text if hasattr(comment, 'text') else getattr(comment, 'body', ''),
+                    "created_at": comment.created_at.strftime("%Y-%m-%d %H:%M"),
                 })
-            return redirect("feed")
-    return JsonResponse({"success": False})
+    # fallback: redirect back
+    return redirect(request.META.get("HTTP_REFERER", "/"))
 
 
 # ---------- Feed ----------

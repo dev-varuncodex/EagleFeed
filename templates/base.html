@@ -1,16 +1,26 @@
 {% load static %}
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
   <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{% block title %}EagleFeed{% endblock %}</title>
 
+    <!-- Favicon -->
+    <link
+      rel="icon"
+      type="image/png"
+      href="{% static 'images/eagle_logo.png' %}"
+    />
+
     <!-- Bootstrap -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
 
     <!-- Custom styles -->
-    <link rel="stylesheet" href="{% static 'css/eagle.css' %}">
+    <link rel="stylesheet" href="{% static 'css/eagle.css' %}" />
 
     <style>
       body {
@@ -53,29 +63,47 @@
 
   <body>
     <!-- Navbar -->
-    <nav class="navbar navbar-expand-lg" style="background: transparent; padding: 10px 24px;">
-      <div class="container-fluid" style="max-width: 1200px; margin: auto;">
-        <a class="navbar-brand text-light" href="{% url 'root' %}">EagleFeed</a>
+    <nav
+      class="navbar navbar-expand-lg"
+      style="background: transparent; padding: 10px 24px"
+    >
+      <div class="container-fluid" style="max-width: 1200px; margin: auto">
+        <a
+          class="navbar-brand text-light d-flex align-items-center gap-2"
+          href="{% url 'root' %}"
+        >
+          <img
+            src="{% static 'images/eagle_logo.png' %}"
+            alt="EagleFeed Logo"
+            width="36"
+            height="36"
+            style="object-fit: contain"
+          />
+          <span style="font-weight: 700">EagleFeed</span>
+        </a>
 
         {% if user.is_authenticated %}
-          <!-- Logged-in navbar -->
-          <div class="d-flex align-items-center gap-2">
-            <a class="btn btn-ghost" href="{% url 'home' %}">Home</a>
-            <a class="btn btn-ghost" href="{% url 'search' %}">Search</a>
-            <a class="btn btn-ghost" href="{% url 'profile' username=user.username %}">Profile</a>
-            <a class="btn btn-ghost" href="{% url 'messages' %}">Messages</a>
-            <a class="btn btn-ghost" href="{% url 'logout' %}">Logout</a>
-          </div>
+        <!-- Logged-in navbar -->
+        <div class="d-flex align-items-center gap-2">
+          <a class="btn btn-ghost" href="{% url 'home' %}">Home</a>
+          <a class="btn btn-ghost" href="{% url 'search' %}">Search</a>
+          <a
+            class="btn btn-ghost"
+            href="{% url 'profile' username=user.username %}"
+            >Profile</a
+          >
+          <a class="btn btn-ghost" href="{% url 'messages' %}">Messages</a>
+          <a class="btn btn-ghost" href="{% url 'logout' %}">Logout</a>
+        </div>
         {% else %}
-          <!-- Logged-out navbar -->
-          <div class="d-flex align-items-center gap-2">
-            {% if request.resolver_match.url_name != 'login' %}
-              <a class="btn btn-ghost" href="{% url 'login' %}">Login</a>
-            {% endif %}
-            {% if request.resolver_match.url_name != 'register' %}
-              <a class="btn btn-ghost" href="{% url 'register' %}">Register</a>
-            {% endif %}
-          </div>
+        <!-- Logged-out navbar -->
+        <div class="d-flex align-items-center gap-2">
+          {% if request.resolver_match.url_name != 'login' %}
+          <a class="btn btn-ghost" href="{% url 'login' %}">Login</a>
+          {% endif %} {% if request.resolver_match.url_name != 'register' %}
+          <a class="btn btn-ghost" href="{% url 'register' %}">Register</a>
+          {% endif %}
+        </div>
         {% endif %}
       </div>
     </nav>
@@ -83,17 +111,24 @@
     <!-- Content Shell -->
     <div class="site-shell">
       {% if messages %}
-        <div style="position:absolute; left:50%; transform:translateX(-50%); top:90px; z-index:9999; width:fit-content;">
-          {% for message in messages %}
-            <div class="alert alert-info">{{ message }}</div>
-          {% endfor %}
-        </div>
-      {% endif %}
-
-      {% block main %}
-        <div style="padding:24px; color:#fff;">
-          {% block content %}{% endblock %}
-        </div>
+      <div
+        style="
+          position: absolute;
+          left: 50%;
+          transform: translateX(-50%);
+          top: 90px;
+          z-index: 9999;
+          width: fit-content;
+        "
+      >
+        {% for message in messages %}
+        <div class="alert alert-info">{{ message }}</div>
+        {% endfor %}
+      </div>
+      {% endif %} {% block main %}
+      <div style="padding: 24px; color: #fff">
+        {% block content %}{% endblock %}
+      </div>
       {% endblock %}
     </div>
 
@@ -103,42 +138,44 @@
     {% block scripts %}
     <!-- ✅ AJAX Like Script -->
     <script>
-      (function(){
+      (function () {
         // CSRF helper
         function getCookie(name) {
           let cookieValue = null;
-          if (document.cookie && document.cookie !== '') {
-            const cookies = document.cookie.split(';');
+          if (document.cookie && document.cookie !== "") {
+            const cookies = document.cookie.split(";");
             for (let i = 0; i < cookies.length; i++) {
               const cookie = cookies[i].trim();
-              if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+              if (cookie.substring(0, name.length + 1) === name + "=") {
+                cookieValue = decodeURIComponent(
+                  cookie.substring(name.length + 1)
+                );
                 break;
               }
             }
           }
           return cookieValue;
         }
-        const csrftoken = getCookie('csrftoken');
+        const csrftoken = getCookie("csrftoken");
 
         // Handle like clicks
-        document.addEventListener('click', async function(e) {
-          const el = e.target.closest('.like-link');
+        document.addEventListener("click", async function (e) {
+          const el = e.target.closest(".like-link");
           if (!el) return;
           e.preventDefault(); // stop redirecting to top
 
           const postId = el.dataset.postId;
           if (!postId) return;
-          const url = el.getAttribute('href');
+          const url = el.getAttribute("href");
 
-          el.classList.add('disabled');
+          el.classList.add("disabled");
 
           try {
             const res = await fetch(url, {
-              method: 'POST',
+              method: "POST",
               headers: {
-                'X-CSRFToken': csrftoken,
-                'X-Requested-With': 'XMLHttpRequest',
+                "X-CSRFToken": csrftoken,
+                "X-Requested-With": "XMLHttpRequest",
               },
             });
 
@@ -152,8 +189,9 @@
               const countEl = document.getElementById(`like-count-${postId}`);
               const textEl = document.getElementById(`like-text-${postId}`);
               if (countEl) countEl.innerText = data.likes_count;
-              if (textEl && typeof data.liked !== 'undefined') {
-                textEl.innerHTML = (data.liked ? 'Unlike' : 'Like') +
+              if (textEl && typeof data.liked !== "undefined") {
+                textEl.innerHTML =
+                  (data.liked ? "Unlike" : "Like") +
                   ` (<span id="like-count-${postId}">${data.likes_count}</span>)`;
               }
             } else {
@@ -162,7 +200,7 @@
           } catch (err) {
             window.location.href = url;
           } finally {
-            el.classList.remove('disabled');
+            el.classList.remove("disabled");
           }
         });
       })();
